@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Screen Recorder</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+      }
+
+      body {
+        margin: 0;
+        background: #0f172a;
+        color: #e5e7eb;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+      }
+
+      header {
+        padding: 16px 20px;
+        background: #020617;
+        border-bottom: 1px solid #1f2937;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .title {
+        font-weight: 600;
+        letter-spacing: 0.03em;
+      }
+
+      .status {
+        font-size: 13px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #111827;
+        border: 1px solid #374151;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: #6b7280;
+      }
+
+      .status-dot.recording {
+        background: #ef4444;
+        box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.3);
+      }
+
+      main {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        gap: 1px;
+        background: #020617;
+      }
+
+      aside {
+        background: #020617;
+        padding: 16px;
+        border-right: 1px solid #1f2937;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .section-title {
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.13em;
+        color: #6b7280;
+        margin-bottom: 10px;
+      }
+
+      .sources-list {
+        flex: 1;
+        overflow-y: auto;
+        display: grid;
+        gap: 8px;
+        padding-right: 4px;
+      }
+
+      .source-card {
+        border-radius: 10px;
+        background: #020617;
+        border: 1px solid #111827;
+        padding: 8px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: border-color 0.15s ease, background 0.15s ease,
+          transform 0.1s ease;
+      }
+
+      .source-card:hover {
+        border-color: #4b5563;
+        transform: translateY(-1px);
+      }
+
+      .source-card.selected {
+        border-color: #6366f1;
+        background: radial-gradient(
+            circle at 0 0,
+            rgba(79, 70, 229, 0.24),
+            transparent 50%
+          ),
+          #020617;
+      }
+
+      .source-thumb {
+        width: 60px;
+        height: 40px;
+        border-radius: 6px;
+        background: #111827;
+        object-fit: cover;
+      }
+
+      .source-name {
+        font-size: 13px;
+        color: #e5e7eb;
+        word-break: break-all;
+      }
+
+      .pill {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+        color: #9ca3af;
+        border-radius: 999px;
+        border: 1px solid #1f2937;
+        padding: 2px 8px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .pill-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: #6b7280;
+      }
+
+      .controls {
+        margin-top: 16px;
+        padding-top: 12px;
+        border-top: 1px solid #1f2937;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .btn {
+        border-radius: 999px;
+        border: none;
+        padding: 10px 14px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: background 0.15s ease, transform 0.05s ease,
+          box-shadow 0.15s ease, opacity 0.1s ease;
+      }
+
+      .btn:active {
+        transform: translateY(1px);
+        box-shadow: none;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #4f46e5, #6366f1);
+        color: white;
+        box-shadow: 0 18px 35px rgba(79, 70, 229, 0.35);
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.4;
+        box-shadow: none;
+        cursor: default;
+      }
+
+      .btn-secondary {
+        background: #020617;
+        color: #e5e7eb;
+        border: 1px solid #374151;
+      }
+
+      .btn-secondary:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+
+      .btn-danger {
+        background: #b91c1c;
+        color: white;
+        box-shadow: 0 18px 35px rgba(248, 113, 113, 0.4);
+      }
+
+      .hotkey {
+        font-size: 11px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: rgba(15, 23, 42, 0.8);
+        border: 1px solid #1f2937;
+      }
+
+      section.preview {
+        background: radial-gradient(
+            circle at 0 0,
+            rgba(79, 70, 229, 0.35),
+            transparent 55%
+          ),
+          radial-gradient(
+            circle at 100% 100%,
+            rgba(236, 72, 153, 0.3),
+            transparent 60%
+          ),
+          #030712;
+        display: flex;
+        flex-direction: column;
+        padding: 18px;
+        position: relative;
+      }
+
+      .preview-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+
+      .preview-title {
+        font-size: 13px;
+        color: #9ca3af;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+      }
+
+      video {
+        flex: 1;
+        border-radius: 16px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: rgba(15, 23, 42, 0.75);
+        box-shadow: 0 30px 80px rgba(15, 23, 42, 0.8);
+        object-fit: contain;
+      }
+
+      .hint {
+        margin-top: 10px;
+        font-size: 12px;
+        color: #9ca3af;
+      }
+
+      .badge {
+        font-size: 11px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        background: rgba(15, 23, 42, 0.7);
+      }
+
+      footer {
+        padding: 8px 14px;
+        border-top: 1px solid #1f2937;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        color: #6b7280;
+        background: #020617;
+      }
+
+      .progress-bar {
+        height: 4px;
+        border-radius: 999px;
+        background: #111827;
+        overflow: hidden;
+        width: 120px;
+      }
+
+      .progress-inner {
+        height: 100%;
+        background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+        width: 0%;
+        transition: width 0.2s linear;
+      }
+
+      .saved-bar {
+        margin-top: 12px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #0f172a;
+        border: 1px solid #334155;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .saved-text {
+        font-size: 14px;
+        color: #94a3b8;
+      }
+
+      .saved-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .btn-small {
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="title">Screen Recorder</div>
+      <div class="status" id="status-indicator">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-text">Idle</span>
+      </div>
+    </header>
+    <main>
+      <aside>
+        <div class="section-title">Sources</div>
+        <div id="sources" class="sources-list"></div>
+
+        <div class="controls">
+          <button id="refresh-sources" class="btn btn-secondary">
+            Refresh Sources
+          </button>
+          <button id="start-btn" class="btn btn-primary" disabled>
+            ● Start Recording
+            <span class="hotkey">Enter</span>
+          </button>
+          <button id="stop-btn" class="btn btn-danger" disabled>
+            ■ Stop & Save
+            <span class="hotkey">Esc</span>
+          </button>
+        </div>
+      </aside>
+      <section class="preview">
+        <div class="preview-header">
+          <div class="preview-title">Live Preview</div>
+          <div class="badge" id="duration-label">00:00</div>
+        </div>
+        <video id="preview" autoplay muted controls></video>
+        <div id="saved-bar" class="saved-bar" style="display: none;">
+          <span class="saved-text">Recording saved.</span>
+          <div class="saved-actions">
+            <button type="button" id="play-btn" class="btn btn-small btn-primary">▶ Play</button>
+            <button type="button" id="open-folder-btn" class="btn btn-small btn-secondary">📂 Open folder</button>
+            <button type="button" id="open-file-btn" class="btn btn-small btn-secondary">⬇ Open with default app</button>
+          </div>
+        </div>
+        <div class="hint" id="hint">
+          Select a screen or window on the left, then press
+          <span class="badge">Start Recording</span>. Recording is saved as
+          <span class="badge">webm</span> on your desktop.
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div>ESC to stop · ENTER to start</div>
+      <div class="progress-bar">
+        <div id="progress" class="progress-inner"></div>
+      </div>
+    </footer>
+    <script src="renderer.js"></script>
+  </body>
+  </html>
+
